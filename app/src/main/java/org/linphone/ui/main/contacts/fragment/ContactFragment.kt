@@ -51,7 +51,6 @@ import org.linphone.ui.main.contacts.model.ContactTrustDialogModel
 import org.linphone.ui.main.contacts.model.NumberOrAddressPickerDialogModel
 import org.linphone.ui.main.contacts.viewmodel.ContactViewModel
 import org.linphone.ui.main.fragment.SlidingPaneChildFragment
-import org.linphone.ui.main.model.PreDialEditDialogModel
 import org.linphone.utils.AppUtils
 import org.linphone.utils.ConfirmationDialogModel
 import org.linphone.utils.DialogUtils
@@ -142,9 +141,15 @@ class ContactFragment : SlidingPaneChildFragment() {
             }
         }
 
+        val restoredDraft = viewModel.preDialDraft
+        if (restoredDraft != null && restoredDraft.contactRefKey == refKey) {
+            showPreDialEditDialog(restoredDraft)
+        } else {
+            viewModel.preDialDraft = null
+        }
         viewModel.showPreDialEditEvent.observe(viewLifecycleOwner) {
             it.consume { request ->
-                showPreDialEditDialog(request)
+                showPreDialEditDialog(ContactViewModel.PreDialDraft(refKey, request))
             }
         }
 
@@ -313,7 +318,6 @@ class ContactFragment : SlidingPaneChildFragment() {
     override fun onPause() {
         super.onPause()
 
-        preDialDialog?.dismiss()
         numberOrAddressPickerDialog?.dismiss()
         numberOrAddressPickerDialog = null
 
@@ -474,18 +478,33 @@ class ContactFragment : SlidingPaneChildFragment() {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun showPreDialEditDialog(request: ContactViewModel.PreDialRequest) {
-        val model = PreDialEditDialogModel(request.contactName, request.number, request.isVideo)
+    override fun onDestroyView() {
+        val dialog = preDialDialog
+        preDialDialog = null
+        if (activity?.isChangingConfigurations != true || dialog?.isShowing != true) {
+            viewModel.preDialDraft = null
+        }
+        dialog?.dismiss()
+        super.onDestroyView()
+    }
+
+    private fun showPreDialEditDialog(draft: ContactViewModel.PreDialDraft) {
+        val request = draft.request
+        val model = draft.editor
         val owner = viewLifecycleOwner
         val dialog = DialogUtils.getPreDialEditDialog(requireActivity(), owner, model)
 
         preDialDialog?.dismiss()
         preDialDialog = dialog
+        viewModel.preDialDraft = draft
         dialog.setOnDismissListener {
             model.dismissEvent.removeObservers(owner)
             model.confirmEvent.removeObservers(owner)
             model.emptyNumber.removeObservers(owner)
-            if (preDialDialog === dialog) preDialDialog = null
+            if (preDialDialog === dialog) {
+                preDialDialog = null
+                viewModel.preDialDraft = null
+            }
         }
 
         model.dismissEvent.observe(viewLifecycleOwner) {

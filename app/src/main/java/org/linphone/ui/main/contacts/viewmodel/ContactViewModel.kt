@@ -29,6 +29,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 import org.linphone.LinphoneApplication.Companion.coreContext
 import org.linphone.LinphoneApplication.Companion.corePreferences
+import org.linphone.ui.main.model.PreDialEditDialogModel
 import org.linphone.utils.MyTelNumberNormalizer
 import org.linphone.R
 import org.linphone.contacts.ContactsManager
@@ -150,6 +151,13 @@ class ContactViewModel
 
     val showPreDialEditEvent: MutableLiveData<Event<PreDialRequest>> by lazy {
         MutableLiveData()
+    }
+
+    // Fragment-scoped state. The native routing address stays in memory during rotation.
+    var preDialDraft: PreDialDraft? = null
+
+    data class PreDialDraft(val contactRefKey: String, val request: PreDialRequest) {
+        val editor = PreDialEditDialogModel(request.contactName, request.number, request.isVideo)
     }
 
     data class PreDialRequest(
