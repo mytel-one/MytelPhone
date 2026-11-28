@@ -1,3 +1,4 @@
 native-sdk/*.patch text eol=lf
 native-sdk/account-receive-jitter.patch -whitespace
+native-sdk/account-secure-sdes.patch -whitespace
 native-sdk/*.sh text eol=lf

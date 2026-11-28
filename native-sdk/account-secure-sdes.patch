@@ -1,0 +1,175 @@
+--- a/liblinphone/src/conference/session/media-session-p.h
++++ b/liblinphone/src/conference/session/media-session-p.h
+@@ -105,6 +105,9 @@
+ 	}
+ 	void setCurrentParams(MediaSessionParams *msp);
+ 	void setParams(MediaSessionParams *msp);
++	void applyAccountMediaProfile();
++	std::weak_ptr<Account> mMediaProfileAccount;
++	bool mRequiresSdes = false;
+ 	void setRemoteParams(MediaSessionParams *msp) const;
+ 
+ 	IceService &getIceService() const {
+--- a/liblinphone/src/conference/session/media-session.cpp
++++ b/liblinphone/src/conference/session/media-session.cpp
+@@ -29,6 +29,7 @@
+ #include "mediastreamer2/mseventqueue.h"
+ 
+ #include "account/account.h"
++#include "account/account-params.h"
+ #include "address/address.h"
+ #include "call/call-stats.h"
+ #include "call/call.h"
+@@ -529,7 +530,7 @@
+ 								linphone_core_notify_call_id_updated(q->getCore()->getCCore(), previousCallId.c_str(),
+ 								                                     op->getCallId().c_str());
+ 								return true;
+-							} else if (!linphone_core_is_media_encryption_mandatory(q->getCore()->getCCore())) {
++							} else if (!mRequiresSdes && !linphone_core_is_media_encryption_mandatory(q->getCore()->getCCore())) {
+ 								if (firstStream) lInfo() << "Retrying " << *q << " with AVP";
+ 								getParams()->setMediaEncryption(LinphoneMediaEncryptionNone);
+ 								stream.cfgs[stream.getChosenConfigurationIndex()].crypto.clear();
+@@ -539,7 +540,7 @@
+ 								                                     op->getCallId().c_str());
+ 								return true;
+ 							}
+-						} else if (avpfEnabled) {
++						} else if (avpfEnabled && !mRequiresSdes) {
+ 							if (firstStream) lInfo() << "Retrying " << *q << " with AVP";
+ 							getParams()->enableAvpf(false);
+ 							getParams()->setMediaEncryption(LinphoneMediaEncryptionNone);
+@@ -599,6 +600,8 @@
+ 	acceptUpdate(&newParams, CallSession::State::PausedByRemote, "Call paused by remote");
+ }
+ 
++static bool hasUnprotectedMedia(const SalMediaDescription &description);
++
+ void MediaSessionPrivate::remoteRinging() {
+ 	L_Q();
+ 	auto logContext = getLogContextualizer();
+@@ -613,6 +616,7 @@
+ 		 * may not be present in the 200Ok */
+ 		q->getRemoteParams();
+ 		/* Accept early media */
++		if (mRequiresSdes && hasUnprotectedMedia(*md)) return;
+ 
+ 		if (rmd && getStreamsGroup().isStarted()) {
+ 			OfferAnswerContext ctx;
+@@ -738,9 +742,25 @@
+ 	CallSessionPrivate::updated(isUpdate);
+ }
+ 
++// Check each enabled stream in the negotiated description. A disabled m-line
++// carries no media; it may legitimately lack key material during hold.
++static bool hasUnprotectedMedia(const SalMediaDescription &description) {
++	for (const auto &stream : description.streams) {
++		if (!stream.enabled()) continue;
++		const auto &keys = stream.getCryptos();
++		if (!stream.hasSrtp() || keys.empty()) return true;
++		for (const auto &key : keys) {
++			if (key.algo == MS_CRYPTO_SUITE_INVALID || ms_crypto_suite_is_unencrypted(key.algo) ||
++			    key.master_key.empty()) return true;
++		}
++	}
++	return false;
++}
++
+ bool MediaSessionPrivate::incompatibleSecurity(const std::shared_ptr<SalMediaDescription> &finalMd,
+                                                const std::shared_ptr<SalMediaDescription> &remoteMd) const {
+ 	L_Q();
++	if (mRequiresSdes) return finalMd && hasUnprotectedMedia(*finalMd);
+ 	if (remoteMd && isEncryptionMandatory()) {
+ 		const auto negotiatedEncryption = getNegotiatedMediaEncryption();
+ 		// zrtp-hash attribute is not mandatory, therefore the value returned by SalMediaDescription::hasZrtp() may be
+@@ -966,6 +986,24 @@
+ 	currentParams = msp;
+ }
+ 
++// Snapshot the selected account's policy for this dialog. Subsequent parameter clones
++// (including hold/resume and SDP-less INVITEs) must retain its minimum protection.
++void MediaSessionPrivate::applyAccountMediaProfile() {
++	const auto &account = getDestAccount();
++	if (account && mMediaProfileAccount.lock() != account) {
++		mMediaProfileAccount = account;
++		if (account->getAccountParams()->getCustomParam("mytel_secure_media_profile") == "sdes_srtp_required") {
++			mRequiresSdes = true;
++		}
++	}
++	if (mRequiresSdes && getParams()) {
++		getParams()->setMediaEncryption(LinphoneMediaEncryptionSRTP);
++		getParams()->enableMandatoryMediaEncryption(true);
++		getParams()->getPrivate()->setSupportedEncryptions({LinphoneMediaEncryptionSRTP});
++		getParams()->getPrivate()->enableCapabilityNegotiation(false);
++	}
++}
++
+ void MediaSessionPrivate::setParams(MediaSessionParams *msp) {
+ 	// Pass the account used for the call to the local parameters.
+ 	// It has been chosen at the start and it should not be changed anymore
+@@ -992,6 +1030,7 @@
+ 		}
+ 	}
+ 	CallSessionPrivate::setParams(msp);
++	applyAccountMediaProfile();
+ }
+ 
+ void MediaSessionPrivate::setRemoteParams(MediaSessionParams *msp) const {
+@@ -1254,7 +1293,9 @@
+ 	                                                      "accept_any_encryption", 0);
+ 
+ 	LinphoneMediaEncryption mediaEncryption = getParams()->getMediaEncryption();
+-	if (md->hasZrtp() && linphone_core_media_encryption_supported(lc, LinphoneMediaEncryptionZRTP)) {
++	if (mRequiresSdes) {
++		mediaEncryption = LinphoneMediaEncryptionSRTP;
++	} else if (md->hasZrtp() && linphone_core_media_encryption_supported(lc, LinphoneMediaEncryptionZRTP)) {
+ 		if (!mandatory || (mandatory && (acceptAllEncryptions ||
+ 		                                 linphone_core_get_media_encryption(lc) == LinphoneMediaEncryptionZRTP)))
+ 			mediaEncryption = LinphoneMediaEncryptionZRTP;
+@@ -2629,11 +2670,12 @@
+                                                     const bool forceCryptoKeyGeneration) {
+ 
+ 	L_Q();
++	applyAccountMediaProfile();
+ 	const auto &core = q->getCore()->getCCore();
+ 	bool isInLocalConference = getParams()->getPrivate()->getInConference();
+ 
+ 	SalMediaDescriptionParams descParams(getParams());
+-	descParams.enableCapabilityNegotiationSupport(supportsCapabilityNegotiationAttributes);
++	descParams.enableCapabilityNegotiationSupport(supportsCapabilityNegotiationAttributes && !mRequiresSdes);
+ 	std::shared_ptr<SalMediaDescription> md = std::make_shared<SalMediaDescription>(descParams);
+ 	std::shared_ptr<SalMediaDescription> &oldMd = localDesc;
+ 	std::shared_ptr<SalMediaDescription> remoteMd = (!localIsOfferer && op) ? op->getRemoteMediaDescription() : nullptr;
+@@ -2691,7 +2733,7 @@
+ 	encList.unique();
+ 	// Do not add capability negotiation attributes if encryption is mandatory
+ 	const bool addCapabilityNegotiationAttributes =
+-	    supportsCapabilityNegotiationAttributes && !linphone_core_is_media_encryption_mandatory(core);
++	    supportsCapabilityNegotiationAttributes && !mRequiresSdes && !linphone_core_is_media_encryption_mandatory(core);
+ 	if (addCapabilityNegotiationAttributes) {
+ 		for (const auto &enc : encList) {
+ 			const std::string mediaProto(sal_media_proto_to_string(
+@@ -3357,6 +3399,7 @@
+ 	}
+ 
+ 	for (auto suite : suitesList) {
++		if (mRequiresSdes && ms_crypto_suite_is_unencrypted(suite)) continue;
+ 		const auto &oldCrypto = std::find_if(oldCryptos.cbegin(), oldCryptos.cend(),
+ 		                                     [&suite](const auto &crypto) { return (crypto.algo == suite); });
+ 		if (oldCrypto != oldCryptos.cend()) {
+@@ -3627,6 +3670,7 @@
+ 
+ void MediaSessionPrivate::updateStreams(std::shared_ptr<SalMediaDescription> &newMd, CallSession::State targetState) {
+ 	L_Q();
++	if (mRequiresSdes && newMd && hasUnprotectedMedia(*newMd)) return;
+ 
+ 	if (q->getCore()->getCCore()->sal->mediaDisabled()) return;
+ 
+@@ -4689,6 +4733,8 @@
+ 	}
+ 
+ 	CallSession::configure(direction, account, op, from, to);
++	d->applyAccountMediaProfile();
++	if (op && d->mRequiresSdes) op->enableCapabilityNegotiation(false);
+ 
+ 	if (direction == LinphoneCallOutgoing) {
+ 		remote = to->clone()->toSharedPtr();

@@ -17,6 +17,8 @@ cd "$work"
 pin=026b4e99928da77a75f7852dd5c8631bd1a3ae17
 source_patch="$app_root/native-sdk/reliable-sip-return.patch"
 jitter_patch="$app_root/native-sdk/account-receive-jitter.patch"
+sdes_patch="$app_root/native-sdk/account-secure-sdes.patch"
+printf '%s  %s\n' 43ffd495b44f4e49f338d14a2fbebdeadace923be6c793512b134503fb0c2cce "$sdes_patch" | sha256sum --check
 printf '%s  %s\n' 424801a9b2109f8a3f82a3037e9aa9dbc0059f94ce4311a4eb8dc82a51def368 "$jitter_patch" | sha256sum --check
 printf '%s  %s\n' 18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7 "$source_patch" | sha256sum --check
 
@@ -31,6 +33,8 @@ git -C sdk apply --check "$source_patch"
 git -C sdk apply "$source_patch"
 git -C sdk apply --check "$jitter_patch"
 git -C sdk apply "$jitter_patch"
+git -C sdk apply --check "$sdes_patch"
+git -C sdk apply "$sdes_patch"
 
 # The distributor's exact Linux NDK archive and checksum are pinned alongside the SDK inputs.
 curl --fail --location --retry 3 --retry-all-errors -o ndk.zip \

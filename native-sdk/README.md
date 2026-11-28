@@ -1,6 +1,6 @@
-# Android SIP SDK for MyTel 3.2.2
+# Android SIP SDK for MyTel 3.2.4
 
-The application uses the Linphone Java API and resources from upstream version `5.6.0-alpha.190+026b4e9992`. The SIP response patch sends responses through the reliable connection on which the request arrived, including when the Via header advertises a different port. The receive audio jitter buffer patch reads the local SIP account setting and applies it to the audio stream for that call. Automatic uses the existing engine defaults. Manual selects a fixed buffer of 20–500 ms. These settings stay on the device and apply to new calls.
+The application uses the Linphone Java API and resources from upstream version `5.6.0-alpha.190+026b4e9992`. The SIP response patch sends responses through the reliable connection on which the request arrived, including when the Via header advertises a different port. The receive audio jitter buffer patch reads the local SIP account setting and applies it to the audio stream for that call. Automatic uses the existing engine defaults. Manual selects a fixed buffer of 20ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“500 ms. These settings stay on the device and apply to new calls.
 
 ## Build the SDK
 
@@ -8,6 +8,7 @@ Use a Linux or macOS Android build host with the upstream prerequisites. Check o
 
 | Patch | SHA-256 |
 | --- | --- |
+| [Account-specific mandatory SDES-SRTP](account-secure-sdes.patch) | `43ffd495b44f4e49f338d14a2fbebdeadace923be6c793512b134503fb0c2cce` |
 | [Reliable SIP response routing](reliable-sip-return.patch) | `18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7` |
 | [Receive audio jitter buffer per account](account-receive-jitter.patch) | `424801a9b2109f8a3f82a3037e9aa9dbc0059f94ce4311a4eb8dc82a51def368` |
 
@@ -28,13 +29,13 @@ After stripping with the pinned NDK, put each verified `liblinphone.so` under `<
 
 ## Build the application
 
-A normal checkout resolves the released `MyTel-sip-sdk-3.2.2.aar` from the public MyTel Android 3.2.2 release. To build with a local copy, pass its absolute path as `-Pmytel.sdkAar=/path/to/MyTel-sip-sdk-3.2.2.aar`. Gradle verifies the archive and the native engines against the SHA-256 pins in this directory before building.
+A normal checkout resolves the released `MyTel-sip-sdk-3.2.4.aar` from the public MyTel Android 3.2.4 release. To build with a local copy, pass its absolute path as `-Pmytel.sdkAar=/path/to/MyTel-sip-sdk-3.2.4.aar`. Gradle verifies the archive and the native engines against the SHA-256 pins in this directory before building.
 
 To assemble an AAR from the verified native engines, run the following command with Python 3.11 or newer from this application repository.
 
 ```sh
 python tools/prepare_mytel_sdk.py --upstream /path/to/upstream.aar \
-  --engines /path/to/engines --output /path/to/MyTel-sip-sdk-3.2.2.aar
+  --engines /path/to/engines --output /path/to/MyTel-sip-sdk-3.2.4.aar
 ```
 
 The arm64 cellular acceptance build uses an AAR produced with `--arm64-device-test`. Pass that AAR with `-Pmytel.sdkAar`, enable `-Pmytel.arm64DeviceTest=true`, and run `:app:assembleDeviceTest`. This selects the signed single-ABI device-test variant. Use `:app:assembleRelease :app:bundleRelease` with the four-ABI SDK for distribution.

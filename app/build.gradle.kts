@@ -18,8 +18,8 @@ plugins {
 }
 
 val packageName = "one.mytel.softphone"
-val mytelVersion = "3.2.3"
-val mytelSdkVersion = "3.2.2"
+val mytelVersion = "3.2.4"
+val mytelSdkVersion = "3.2.4"
 val arm64DeviceTest = providers.gradleProperty("mytel.arm64DeviceTest").orElse("false").get().toBooleanStrict()
 val localSdkAar = providers.gradleProperty("mytel.sdkAar")
 val checkedSdk = configurations.create("checkedMyTelSipSdk") {
@@ -150,7 +150,7 @@ android {
         applicationId = packageName
         minSdk = 24
         targetSdk = 37
-        versionCode = 30203
+        versionCode = 30204
         versionName = mytelVersion
 
         // Match the declared English-only interface. Message/contact text
