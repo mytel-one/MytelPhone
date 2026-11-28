@@ -2,13 +2,13 @@ name: Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [build/android-secure-ui-v324]
     tags: ['v*']
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    branches: [main]
+    branches: [build/android-secure-ui-v324]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -48,7 +48,10 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Verify and build debug APK
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors -o "$RUNNER_TEMP/api.aar" https://github.com/mytel-one/MytelPhone/releases/download/v3.2.2/MyTel-sip-sdk-3.2.2.aar
+          echo "d2ba67b7c01a402ead410d74af17f12b4cee7694f9120554cfb740e4cb559a7c  $RUNNER_TEMP/api.aar" | sha256sum -c -
+          ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process "-Pmytel.sdkAar=$RUNNER_TEMP/api.aar"
 
       - name: Upload APK artifact
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_apk }}
