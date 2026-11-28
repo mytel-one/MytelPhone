@@ -126,7 +126,7 @@
     <string name="mytel_intro_skip_action_label" translatable="false">Skip animation</string>
     <!-- Owner requirement 2026-11-11 (revised same day): unmistakable
      connection indicator with English Online/Offline labels -->
-    <string name="mytel_connection_connected" translatable="false">Online</string>
+    <string name="mytel_connection_connected" translatable="false">Registered</string>
     <string name="mytel_connection_disconnected" translatable="false">Offline</string>
     <string name="mytel_startup_failed_retry" translatable="false">Startup failed. Tap to retry.</string>
     <!-- Start chat by extension (owner requirement 2026-11-12) -->
