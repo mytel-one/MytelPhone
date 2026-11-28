@@ -43,6 +43,7 @@ import org.linphone.contacts.ContactsManager.ContactsListener
 import org.linphone.core.Address
 import org.linphone.core.AudioDevice
 import org.linphone.core.Call
+import org.linphone.core.CallParams
 import org.linphone.core.CallListenerStub
 import org.linphone.core.CallStats
 import org.linphone.core.ChatMessage
@@ -182,8 +183,6 @@ class CurrentCallViewModel
     val requestCameraPermission: MutableLiveData<Event<Boolean>> by lazy {
         MutableLiveData()
     }
-
-    val proximitySensorEnabled = MutableLiveData<Boolean>()
 
     // To synchronize chronometers in UI
     val callDuration = MutableLiveData<Int>()
@@ -330,7 +329,7 @@ class CurrentCallViewModel
             Log.i("$TAG Call [${call.remoteAddress.asStringUriOnly()}] state changed [$state]")
             if (LinphoneUtils.isCallOutgoing(call.state)) {
                 isVideoEnabled.postValue(call.params.isVideoEnabled)
-                updateVideoDirection(call.params.videoDirection)
+                updateVideoDirection(call.params)
             } else if (LinphoneUtils.isCallEnding(call.state)) {
                 // If current call is being terminated but there is at least one other call, switch
                 val core = call.core
@@ -365,7 +364,7 @@ class CurrentCallViewModel
                     }
                 }
                 isVideoEnabled.postValue(videoEnabled)
-                updateVideoDirection(call.currentParams.videoDirection, skipIfNotStreamsRunning = true)
+                updateVideoDirection(call.currentParams, skipIfNotStreamsRunning = true)
 
                 if (call.state == Call.State.Connected) {
                     updateCallDuration()
@@ -478,8 +477,6 @@ class CurrentCallViewModel
             if (LinphoneUtils.isCallEnding(call.state)) {
                 waitingForEncryptionInfo.postValue(false)
             }
-
-            updateProximitySensor()
         }
 
         @WorkerThread
@@ -532,7 +529,6 @@ class CurrentCallViewModel
     init {
         fullScreenMode.value = false
         operationInProgress.value = false
-        proximitySensorEnabled.value = false
         videoUpdateInProgress.value = false
         microphoneRecordingVolume.value = 0f
         playbackVolume.value = 0f
@@ -1183,14 +1179,14 @@ class CurrentCallViewModel
 
         if (LinphoneUtils.isCallOutgoing(call.state)) {
             isVideoEnabled.postValue(call.params.isVideoEnabled)
-            updateVideoDirection(call.params.videoDirection)
+            updateVideoDirection(call.params)
         } else if (LinphoneUtils.isCallIncoming(call.state)) {
             isVideoEnabled.postValue(
                 call.remoteParams?.isVideoEnabled == true && call.remoteParams?.videoDirection != MediaDirection.Inactive
             )
         } else {
             isVideoEnabled.postValue(call.currentParams.isVideoEnabled)
-            updateVideoDirection(call.currentParams.videoDirection, skipIfNotStreamsRunning = true)
+            updateVideoDirection(call.currentParams, skipIfNotStreamsRunning = true)
         }
 
         if (ActivityCompat.checkSelfPermission(
@@ -1331,8 +1327,6 @@ class CurrentCallViewModel
         isHearingAidEnabled.postValue(audioDevice?.type == AudioDevice.Type.HearingAid)
         isBluetoothEnabled.postValue(audioDevice?.type == AudioDevice.Type.Bluetooth)
         isHdmiEnabled.postValue(audioDevice?.type == AudioDevice.Type.Hdmi)
-
-        updateProximitySensor()
     }
 
     @WorkerThread
@@ -1355,7 +1349,8 @@ class CurrentCallViewModel
     }
 
     @WorkerThread
-    private fun updateVideoDirection(direction: MediaDirection, skipIfNotStreamsRunning: Boolean = false) {
+    private fun updateVideoDirection(params: CallParams, skipIfNotStreamsRunning: Boolean = false) {
+        val direction = if (params.isVideoEnabled) params.videoDirection else MediaDirection.Inactive
         val state = currentCall.state
         if (skipIfNotStreamsRunning && state != Call.State.StreamsRunning) {
             return
@@ -1389,8 +1384,6 @@ class CurrentCallViewModel
                 fullScreenMode.postValue(false)
             }
         }
-
-        updateProximitySensor()
     }
 
     @AnyThread
@@ -1596,43 +1589,5 @@ class CurrentCallViewModel
         if (volume < VU_METER_MIN) return 0f
         if (volume > VU_METER_MAX) return 1f
         return (volume - VU_METER_MIN) / (VU_METER_MAX - VU_METER_MIN)
-    }
-
-    @WorkerThread
-    fun updateProximitySensor() {
-        if (::currentCall.isInitialized) {
-            val callState = currentCall.state
-            Log.i("$TAG Call is in state [$callState], enabling/disabling proximity sensor if needed")
-
-            if (LinphoneUtils.isCallIncoming(callState)) {
-                Log.i("$TAG Call is incoming, disabling proximity sensor")
-                proximitySensorEnabled.postValue(false)
-            } else if (LinphoneUtils.isCallOutgoing(callState)) {
-                val videoEnabled = currentCall.params.isVideoEnabled
-                if (videoEnabled) {
-                    Log.i("$TAG Call is outgoing and video is enabled, disabling proximity sensor")
-                } else {
-                    Log.i("$TAG Call is outgoing and video is disabled, enabling proximity sensor")
-                }
-                proximitySensorEnabled.postValue(!videoEnabled)
-            } else {
-                if (isSendingVideo.value == true || isReceivingVideo.value == true) {
-                    Log.i("$TAG Video is being sent and/or received, disabling proximity sensor")
-                    proximitySensorEnabled.postValue(false)
-                } else {
-                    val outputAudioDevice = currentCall.outputAudioDevice ?: coreContext.core.outputAudioDevice
-                    if (outputAudioDevice != null && outputAudioDevice.type == AudioDevice.Type.Earpiece) {
-                        Log.i("$TAG Audio device is earpiece, enabling proximity sensor")
-                        proximitySensorEnabled.postValue(true)
-                    } else {
-                        Log.i("$TAG Audio device is [${outputAudioDevice?.type}], disabling proximity sensor")
-                        proximitySensorEnabled.postValue(false)
-                    }
-                }
-            }
-        } else {
-            Log.w("$TAG No current call, disabling proximity sensor")
-            proximitySensorEnabled.postValue(false)
-        }
     }
 }

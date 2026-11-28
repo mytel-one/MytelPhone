@@ -85,6 +85,7 @@ class ContactFragment : SlidingPaneChildFragment() {
 
     private val args: ContactFragmentArgs by navArgs()
 
+    private var preDialDialog: Dialog? = null
     private var numberOrAddressPickerDialog: Dialog? = null
 
     private var bottomSheetDialog: BottomSheetDialogFragment? = null
@@ -312,6 +313,7 @@ class ContactFragment : SlidingPaneChildFragment() {
     override fun onPause() {
         super.onPause()
 
+        preDialDialog?.dismiss()
         numberOrAddressPickerDialog?.dismiss()
         numberOrAddressPickerDialog = null
 
@@ -473,8 +475,18 @@ class ContactFragment : SlidingPaneChildFragment() {
     }
 
     private fun showPreDialEditDialog(request: ContactViewModel.PreDialRequest) {
-        val model = PreDialEditDialogModel(request.contactName, request.number)
-        val dialog = DialogUtils.getPreDialEditDialog(requireActivity(), viewLifecycleOwner, model)
+        val model = PreDialEditDialogModel(request.contactName, request.number, request.isVideo)
+        val owner = viewLifecycleOwner
+        val dialog = DialogUtils.getPreDialEditDialog(requireActivity(), owner, model)
+
+        preDialDialog?.dismiss()
+        preDialDialog = dialog
+        dialog.setOnDismissListener {
+            model.dismissEvent.removeObservers(owner)
+            model.confirmEvent.removeObservers(owner)
+            model.emptyNumber.removeObservers(owner)
+            if (preDialDialog === dialog) preDialDialog = null
+        }
 
         model.dismissEvent.observe(viewLifecycleOwner) {
             it.consume {

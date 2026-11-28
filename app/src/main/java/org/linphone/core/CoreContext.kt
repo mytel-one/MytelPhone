@@ -24,21 +24,18 @@ import android.app.Application
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Context.POWER_SERVICE
-import android.content.Context.SENSOR_SERVICE
 import android.content.Intent
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import androidx.annotation.AnyThread
+import androidx.annotation.RequiresApi
 import androidx.annotation.UiThread
 import androidx.annotation.WorkerThread
 import androidx.core.text.isDigitsOnly
@@ -150,7 +147,8 @@ class CoreContext
 
     private var keepAliveServiceStarted = false
 
-    private lateinit var proximityWakeLock: PowerManager.WakeLock
+    private var proximityWakeLock: PowerManager.WakeLock? = null
+    private var removeCommunicationDeviceListener: (() -> Unit)? = null
 
     @SuppressLint("HandlerLeak")
     private lateinit var coreThread: Handler
@@ -418,15 +416,6 @@ class CoreContext
                                 call.startRecording()
                             }
                         }
-
-                        if (core.isInBackground) {
-                            // App is in background which means user likely answered the call from the notification
-                            // In this case start proximity sensor, otherwise CallActivity will handle it
-                            postOnMainThread {
-                                Log.i("$TAG App is in background, start proximity sensor")
-                                enableProximitySensor(true)
-                            }
-                        }
                     }
                 }
                 Call.State.Error -> {
@@ -444,6 +433,7 @@ class CoreContext
             }
 
             previousCallState = currentState
+            updateCallProximity()
         }
 
         @WorkerThread
@@ -460,7 +450,13 @@ class CoreContext
         }
 
         @WorkerThread
+        override fun onAudioDeviceChanged(core: Core, audioDevice: AudioDevice) {
+            updateCallProximity()
+        }
+
+        @WorkerThread
         override fun onAudioDevicesListUpdated(core: Core) {
+            updateCallProximity()
             Log.i("$TAG Available audio devices list was updated")
         }
 
@@ -483,10 +479,7 @@ class CoreContext
                 }
             }
 
-            postOnMainThread {
-                Log.i("$TAG Releasing proximity sensor if it was enabled")
-                enableProximitySensor(false)
-            }
+            releaseCallProximity()
         }
 
         @WorkerThread
@@ -635,24 +628,6 @@ class CoreContext
             }
             if (crashlyticsAvailable && crashlyticsEnabled) {
                 FirebaseCrashlytics.getInstance().log("[$domain] [${level.name}] $message")
-            }
-        }
-    }
-
-    private val proximitySensorListener = object : SensorEventListener {
-        override fun onAccuracyChanged(
-            sensor: Sensor?,
-            accuracy: Int
-        ) {
-        }
-
-        override fun onSensorChanged(event: SensorEvent?) {
-            if (event?.sensor?.type == Sensor.TYPE_PROXIMITY) {
-                if (event.values[0] == 0f) {
-                    Log.i("$TAG Proximity sensor triggered, screen will turn off")
-                } else {
-                    Log.i("$TAG Proximity sensor released, screen will turn back on")
-                }
             }
         }
     }
@@ -946,22 +921,30 @@ class CoreContext
         } else {
             proximityWakeLock = powerManager.newWakeLock(
                 PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
-                "${context.packageName};proximity_sensor"
-            )
-            val sensorManager = context.getSystemService(SENSOR_SERVICE) as SensorManager
-            val proximity = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)
-            val added = sensorManager.registerListener(proximitySensorListener, proximity, SensorManager.SENSOR_DELAY_NORMAL)
-            if (!added) {
-                Log.e("$TAG Failed to add proximity sensor listener!")
+                "${context.packageName}:call-proximity"
+            ).apply { setReferenceCounted(false) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                listenForCommunicationDeviceChanges()
             }
+            updateCallProximity()
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun listenForCommunicationDeviceChanges() {
+        val audioManager = context.getSystemService(AudioManager::class.java) ?: return
+        val listener = AudioManager.OnCommunicationDeviceChangedListener { updateCallProximity() }
+        audioManager.addOnCommunicationDeviceChangedListener({ task -> coreThread.post(task) }, listener)
+        removeCommunicationDeviceListener = { audioManager.removeOnCommunicationDeviceChangedListener(listener) }
     }
 
     @WorkerThread
     private fun onCoreStopped() {
         Log.w("$TAG Core is being shut down, notifying managers so they can remove their listeners and do some cleanup if needed")
-        val sensorManager = context.getSystemService(SENSOR_SERVICE) as SensorManager
-        sensorManager.unregisterListener(proximitySensorListener)
+        removeCommunicationDeviceListener?.invoke()
+        removeCommunicationDeviceListener = null
+        releaseCallProximity()
+        proximityWakeLock = null
 
         contactsManager.onCoreStopped(core)
         telecomManager.onCoreStopped(core)
@@ -1503,22 +1486,46 @@ class CoreContext
         crashlyticsEnabled = enabled
     }
 
-    @UiThread
-    fun enableProximitySensor(enable: Boolean) {
-        if (enable && !corePreferences.useProximitySensor) {
-            Log.w("$TAG App tried to enable proximity sensor but it's been disabled in settings, doing nothing")
-            return
+    @WorkerThread
+    @SuppressLint("WakelockTimeout") // The call owns this sensor lock, including calls longer than two hours.
+    fun updateCallProximity() {
+        val lock = proximityWakeLock ?: return
+        val call = core.currentCall?.takeIf { CallProximity.canUseEarpiece(it.state) }
+            ?: core.calls.firstOrNull { CallProximity.canUseEarpiece(it.state) }
+        val protect = if (corePreferences.useProximitySensor && call != null) {
+            val params = if (LinphoneUtils.isCallOutgoing(call.state) || call.state == Call.State.Connected) {
+                call.params
+            } else {
+                call.currentParams
+            }
+            val route = call.conference?.outputAudioDevice ?: call.outputAudioDevice ?: core.outputAudioDevice
+            val onEarpiece = when (route?.type) {
+                AudioDevice.Type.Earpiece -> true
+                AudioDevice.Type.Unknown, null -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val manager = context.getSystemService(AudioManager::class.java)
+                        manager?.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+                    } else {
+                        core.defaultOutputAudioDevice?.type == AudioDevice.Type.Earpiece
+                    }
+                }
+                else -> false
+            }
+            CallProximity.shouldProtect(call.state, params.isVideoEnabled, params.videoDirection, onEarpiece)
+        } else {
+            false
         }
 
-        if (::proximityWakeLock.isInitialized) {
-            if (enable && !proximityWakeLock.isHeld) {
-                Log.i("$TAG Acquiring proximity sensor wake lock for 2 hours")
-                proximityWakeLock.acquire(7200 * 1000L) // 2 hours
-            } else if (!enable && proximityWakeLock.isHeld) {
-                Log.i("$TAG Releasing proximity sensor wake lock")
-                proximityWakeLock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
-            }
+        if (protect && !lock.isHeld) {
+            lock.acquire()
+        } else if (!protect) {
+            releaseCallProximity()
         }
+    }
+
+    @WorkerThread
+    private fun releaseCallProximity() {
+        proximityWakeLock?.takeIf { it.isHeld }?.release()
     }
 
     fun setBackCamera(): Boolean {

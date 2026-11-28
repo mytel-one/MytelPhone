@@ -29,6 +29,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.widget.EditText
 import android.widget.FrameLayout
 import androidx.annotation.UiThread
@@ -245,7 +246,11 @@ class DialogUtils {
             )
             binding.viewModel = viewModel
 
-            return getDialog(context, binding)
+            return MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_MyTel_ContactDialog)
+                .setTitle(R.string.contact_dialog_pick_phone_number_or_sip_address_title)
+                .setView(binding.root)
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .create()
         }
 
         @UiThread
@@ -408,9 +413,26 @@ class DialogUtils {
                 )
             binding.lifecycleOwner = lifecycleOwner
             binding.viewModel = viewModel
-            binding.root.findViewById<AppCompatEditText>(R.id.number)?.requestFocus()
-
-            return getDialog(context, binding)
+            val action = if (viewModel.isVideo) R.string.contact_video_call_action else R.string.dialog_call
+            val dialog = MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_MyTel_ContactDialog)
+                .setTitle(viewModel.contactName.ifBlank { context.getString(action) })
+                .setView(binding.root)
+                .setNegativeButton(R.string.dialog_cancel) { _, _ -> viewModel.dismiss() }
+                .setPositiveButton(action) { _, _ -> viewModel.confirm() }
+                .create()
+            if (MyTelNumberNormalizer.isSipAddress(viewModel.number.value.orEmpty())) {
+                binding.number.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                binding.destinationLabel.setText(R.string.sip_address)
+            }
+            dialog.setOnShowListener {
+                val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                viewModel.emptyNumber.observe(lifecycleOwner) { empty -> button.isEnabled = !empty }
+            }
+            dialog.window?.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            )
+            return dialog
         }
 
         @UiThread

@@ -45,14 +45,15 @@
                 android:src="@drawable/caret_left"
                 android:contentDescription="@string/content_description_go_back_icon"
                 app:tint="?attr/color_main1_500"
-                app:layout_constraintBottom_toBottomOf="@id/invisible_title"
+                app:layout_constraintBottom_toBottomOf="@id/contact_title"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@id/invisible_title"/>
+                app:layout_constraintTop_toTopOf="@id/contact_title"/>
 
             <androidx.appcompat.widget.AppCompatTextView
                 style="@style/main_page_title_style"
-                android:id="@+id/invisible_title"
-                android:visibility="invisible"
+                android:id="@+id/contact_title"
+                android:text="@string/mytel_contact_details"
+                android:gravity="center_vertical"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/top_bar_height"
                 android:layout_marginStart="10dp"
@@ -71,19 +72,19 @@
                 android:contentDescription="@string/content_description_contact_edit"
                 android:visibility="@{viewModel.isStored &amp;&amp; !viewModel.isReadOnly ? View.VISIBLE : View.GONE}"
                 app:tint="?attr/color_main2_500"
-                app:layout_constraintBottom_toBottomOf="@id/invisible_title"
+                app:layout_constraintBottom_toBottomOf="@id/contact_title"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/invisible_title" />
+                app:layout_constraintTop_toTopOf="@id/contact_title" />
 
             <ScrollView
                 android:id="@+id/scrollView"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:background="?attr/color_grey_100"
+                android:background="@color/mytel_page_bg"
                 android:fillViewport="true"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/invisible_title"
+                app:layout_constraintTop_toBottomOf="@id/contact_title"
                 app:layout_constraintBottom_toBottomOf="parent">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -97,178 +98,93 @@
                         android:visibility="@{viewModel.existingConversationId.empty ? View.GONE : View.VISIBLE, default=gone}"
                         app:constraint_referenced_ids="action_media, action_documents, media_documents_actions, media_documents_separator" />
 
-                    <androidx.constraintlayout.widget.ConstraintLayout
+                    <LinearLayout
                         android:id="@+id/avatar_content"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_marginEnd="16dp"
-                        android:layout_marginTop="20dp"
-                        android:paddingBottom="10dp"
-                        android:background="@drawable/shape_squircle_white_background"
+                        android:layout_marginTop="12dp"
+                        android:padding="16dp"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/mytel_detail_surface"
                         app:layout_constraintWidth_max="@dimen/section_max_width"
-                        app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent">
 
                         <include
                             android:id="@+id/avatar"
-                            android:layout_width="wrap_content"
+                            layout="@layout/contact_avatar_medium"
+                            bind:model="@{viewModel.contact}" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            layout="@layout/contact_avatar_big"
-                            bind:model="@{viewModel.contact}"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
+                            android:layout_weight="1"
+                            android:layout_marginStart="16dp"
+                            android:orientation="vertical">
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/name"
+                                style="@style/default_text_style_700"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@{viewModel.contact.name}"
+                                android:textAlignment="viewStart"
+                                android:textSize="20sp"
+                                android:textColor="@color/mytel_text" />
+                            <androidx.appcompat.widget.AppCompatTextView
+                                android:id="@+id/status"
+                                style="@style/default_text_style"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:visibility="@{viewModel.contact.presenceStatus == ConsolidatedPresence.Offline ? View.GONE : View.VISIBLE}"
+                                android:text="@{viewModel.contact.lastPresenceInfo}"
+                                android:textSize="14sp"
+                                android:textColor="?attr/color_main2_600" />
+                        </LinearLayout>
+                    </LinearLayout>
 
-                        <androidx.appcompat.widget.AppCompatTextView
-                            style="@style/default_text_style"
-                            android:id="@+id/name"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="@{viewModel.contact.name, default=`John Doe`}"
-                            android:textColor="?attr/color_main2_800"
-                            android:textSize="14sp"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/avatar"
-                            app:layout_constraintBottom_toTopOf="@id/status"/>
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            style="@style/default_text_style_300"
-                            android:id="@+id/status"
-                            android:visibility="@{viewModel.contact.presenceStatus == ConsolidatedPresence.Offline ? View.GONE : View.VISIBLE}"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@{viewModel.contact.lastPresenceInfo, default=@string/contact_presence_status_online}"
-                            android:textColor="@{viewModel.contact.presenceStatus == ConsolidatedPresence.Online ? @color/success_500 : @color/warning_600, default=@color/success_500}"
-                            android:textSize="14sp"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/name"
-                            app:layout_constraintBottom_toBottomOf="parent"/>
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
+                    <LinearLayout
                         android:id="@+id/call_actions"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_marginTop="20dp"
-                        android:background="@drawable/shape_squircle_white_background"
-                        app:layout_constraintWidth_max="@dimen/section_max_width"
-                        app:layout_constraintTop_toBottomOf="@id/avatar_content"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent">
+                        android:layout_marginTop="8dp"
+                        android:padding="4dp"
+                        android:baselineAligned="false"
+                        android:background="@drawable/mytel_detail_surface"
+                        app:layout_constraintStart_toStartOf="@id/avatar_content"
+                        app:layout_constraintEnd_toEndOf="@id/avatar_content"
+                        app:layout_constraintTop_toBottomOf="@id/avatar_content">
 
-                        <ImageView
+                        <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/call"
-                            android:onClick="@{() -> viewModel.startAudioCall()}"
+                            style="@style/MyTel.Ux.ContactAction"
                             android:enabled="@{viewModel.atLeastOneSipAddressOrPhoneNumber}"
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/circle_light_blue_button_background"
-                            android:padding="16dp"
-                            android:src="@drawable/phone"
-                            android:contentDescription="@string/content_description_call_start"
-                            app:tint="?attr/color_main2_500"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintEnd_toStartOf="@id/chat"
-                            app:layout_constraintStart_toStartOf="parent" />
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            style="@style/default_text_style"
-                            android:id="@+id/call_label"
-                            android:onClick="@{() -> viewModel.startAudioCall()}"
-                            android:enabled="@{viewModel.atLeastOneSipAddressOrPhoneNumber}"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="10dp"
                             android:text="@string/contact_call_action"
-                            android:textSize="14sp"
-                            android:labelFor="@id/call"
-                            app:layout_constraintTop_toBottomOf="@id/call"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="@id/call"
-                            app:layout_constraintEnd_toEndOf="@id/call"/>
-
-                        <ImageView
+                            android:drawableTop="@drawable/phone"
+                            android:drawableTint="@color/mytel_ux_primary_label"
+                            android:textColor="@color/mytel_ux_primary_label"
+                            android:background="@drawable/mytel_ux_primary_button_background"
+                            android:onClick="@{() -> viewModel.startAudioCall()}" />
+                        <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/chat"
-                            android:onClick="@{() -> viewModel.goToConversation()}"
-                            android:visibility="@{viewModel.chatDisabled ? View.GONE : View.VISIBLE}"
+                            style="@style/MyTel.Ux.ContactAction"
                             android:enabled="@{viewModel.atLeastOneSipAddressOrPhoneNumber}"
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/circle_light_blue_button_background"
-                            android:padding="16dp"
-                            android:src="@drawable/chat_teardrop_text"
-                            android:contentDescription="@string/content_description_chat_create"
-                            app:tint="?attr/color_main2_500"
-                            app:layout_constraintEnd_toStartOf="@id/video_call"
-                            app:layout_constraintStart_toEndOf="@id/call"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            style="@style/default_text_style"
-                            android:id="@+id/chat_label"
-                            android:onClick="@{() -> viewModel.goToConversation()}"
                             android:visibility="@{viewModel.chatDisabled ? View.GONE : View.VISIBLE}"
-                            android:enabled="@{viewModel.atLeastOneSipAddressOrPhoneNumber}"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="10dp"
                             android:text="@string/contact_message_action"
-                            android:textSize="14sp"
-                            android:labelFor="@id/chat"
-                            app:layout_constraintTop_toBottomOf="@id/chat"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="@id/chat"
-                            app:layout_constraintEnd_toEndOf="@id/chat"/>
-
-                        <ImageView
+                            android:drawableTop="@drawable/chat_teardrop_text"
+                            android:onClick="@{() -> viewModel.goToConversation()}" />
+                        <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/video_call"
-                            android:onClick="@{() -> viewModel.startVideoCall()}"
-                            android:visibility="@{viewModel.videoCallDisabled ? View.GONE : View.VISIBLE}"
+                            style="@style/MyTel.Ux.ContactAction"
                             android:enabled="@{viewModel.atLeastOneSipAddressOrPhoneNumber}"
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/circle_light_blue_button_background"
-                            android:padding="16dp"
-                            android:src="@drawable/video_camera"
-                            android:contentDescription="@string/content_description_call_start_video"
-                            app:tint="?attr/color_main2_500"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintStart_toEndOf="@id/chat"
-                            app:layout_constraintEnd_toEndOf="parent" />
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            style="@style/default_text_style"
-                            android:id="@+id/video_call_label"
-                            android:onClick="@{() -> viewModel.startVideoCall()}"
                             android:visibility="@{viewModel.videoCallDisabled ? View.GONE : View.VISIBLE}"
-                            android:enabled="@{viewModel.atLeastOneSipAddressOrPhoneNumber}"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="10dp"
-                            android:layout_marginTop="8dp"
                             android:text="@string/contact_video_call_action"
-                            android:textSize="14sp"
-                            android:labelFor="@id/video_call"
-                            app:layout_constraintTop_toBottomOf="@id/video_call"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="@id/video_call"
-                            app:layout_constraintEnd_toEndOf="@id/video_call"/>
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                            android:drawableTop="@drawable/video_camera"
+                            android:onClick="@{() -> viewModel.startVideoCall()}" />
+                    </LinearLayout>
 
                     <androidx.appcompat.widget.AppCompatTextView
                         style="@style/section_header_style"
@@ -298,7 +214,7 @@
                         android:orientation="vertical"
                         android:layout_marginStart="16dp"
                         android:layout_marginEnd="16dp"
-                        android:background="@drawable/shape_squircle_white_background"
+                        android:background="@drawable/mytel_detail_surface"
                         app:layout_constraintWidth_max="@dimen/section_max_width"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -314,7 +230,7 @@
                         android:layout_marginStart="16dp"
                         android:layout_marginEnd="16dp"
                         android:visibility="@{viewModel.title.length() > 0 || viewModel.company.length() > 0 ? View.VISIBLE : View.GONE}"
-                        android:background="@drawable/shape_squircle_white_background"
+                        android:background="@drawable/mytel_detail_surface"
                         app:layout_constraintWidth_max="@dimen/section_max_width"
                         app:layout_constraintTop_toBottomOf="@id/numbers_and_addresses"
                         app:layout_constraintStart_toStartOf="parent"
@@ -396,7 +312,7 @@
                         android:drawablePadding="8dp"
                         android:background="@drawable/squircle_transparent_button_background"
                         android:visibility="@{viewModel.showContactTrustAndDevices ? View.VISIBLE : View.GONE, default=gone}"
-                        app:layout_constraintStart_toStartOf="@id/devices_trust"
+                        app:layout_constraintStart_toStartOf="@id/avatar_content"
                         app:layout_constraintTop_toBottomOf="@id/contact_job_info"/>
 
                     <androidx.appcompat.widget.AppCompatTextView
@@ -411,8 +327,8 @@
                         android:background="@drawable/squircle_transparent_button_background"
                         android:visibility="@{viewModel.showContactTrustAndDevices ? View.VISIBLE : View.GONE, default=gone}"
                         app:layout_constraintStart_toEndOf="@id/trust_label"
-                        app:layout_constraintEnd_toEndOf="@id/devices_trust"
-                        app:layout_constraintBottom_toTopOf="@id/devices_trust"/>
+                        app:layout_constraintEnd_toEndOf="@id/avatar_content"
+                        app:layout_constraintTop_toTopOf="@id/trust_label"/>
                 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/devices_trust"
@@ -420,8 +336,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_marginEnd="16dp"
-                        android:background="@drawable/shape_squircle_white_background"
-                        android:visibility="@{viewModel.expandDevicesTrust ? View.VISIBLE : View.INVISIBLE}"
+                        android:background="@drawable/mytel_detail_surface"
+                        android:visibility="@{viewModel.showContactTrustAndDevices &amp;&amp; viewModel.expandDevicesTrust ? View.VISIBLE : View.GONE}"
                         app:layout_constraintWidth_max="@dimen/section_max_width"
                         app:layout_constraintTop_toBottomOf="@id/trust_label"
                         app:layout_constraintStart_toStartOf="parent"

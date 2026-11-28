@@ -17,7 +17,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingBottom="20dp"
-        android:background="@drawable/shape_squircle_white_background">
+        android:background="@drawable/mytel_detail_surface">
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/settings_title_style"
@@ -64,36 +64,55 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <androidx.appcompat.widget.AppCompatTextView
-            style="@style/settings_title_style"
-            android:id="@+id/calibrate_echo_canceller"
-            android:onClick="@{() -> viewModel.calibrateEchoCanceller()}"
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/proximity_sensor_switch"
+            style="@style/material_switch_style"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:layout_marginEnd="10dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="@dimen/screen_bottom_margin"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
-            android:text="@string/settings_calls_calibrate_echo_canceller_title"
-            app:layout_constraintHorizontal_bias="1"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/calibrated_echo_canceller"
-            app:layout_constraintTop_toBottomOf="@id/echo_canceller_subtitle"/>
-
-        <androidx.appcompat.widget.AppCompatTextView
-            style="@style/settings_subtitle_style"
-            android:id="@+id/calibrated_echo_canceller"
-            android:onClick="@{() -> viewModel.calibrateEchoCanceller()}"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
-            android:gravity="center"
-            android:text="@{viewModel.calibratedEchoCancellerValue, default=`0ms`}"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:switchPadding="12dp"
+            android:text="@string/mytel_calls_screen_at_ear"
+            android:textColor="@color/mytel_text"
+            android:textSize="15sp"
+            android:checked="@{viewModel.useProximitySensor}"
+            android:onClick="@{() -> viewModel.toggleUseProximitySensor()}"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/calibrate_echo_canceller"
-            app:layout_constraintBottom_toBottomOf="@id/calibrate_echo_canceller"/>
+            app:layout_constraintTop_toBottomOf="@id/echo_canceller_subtitle" />
+
+        <LinearLayout
+            android:id="@+id/calibrate_echo_canceller"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:orientation="vertical"
+            android:padding="4dp"
+            android:minHeight="52dp"
+            android:gravity="center_vertical"
+            android:background="@drawable/squircle_transparent_button_background"
+            android:enabled="@{!viewModel.calibrationInProgress}"
+            android:onClick="@{() -> viewModel.calibrateEchoCanceller()}"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/proximity_sensor_switch">
+            <androidx.appcompat.widget.AppCompatTextView
+                style="@style/settings_title_style"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_calls_calibrate_echo_canceller_title" />
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/calibrated_echo_canceller"
+                style="@style/settings_subtitle_style"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@{viewModel.calibratedEchoCancellerValue}"
+                android:accessibilityLiveRegion="polite" />
+        </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatTextView
             style="@style/settings_title_style"

@@ -32,11 +32,10 @@ import org.linphone.utils.Event
 class PreDialEditDialogModel
 @UiThread
 constructor(
-    contactName: String,
-    initialNumber: String
+    val contactName: String,
+    initialNumber: String,
+    val isVideo: Boolean
 ) {
-    val title = "Call $contactName"
-
     val number = MutableLiveData<String>()
 
     val dismissEvent = MutableLiveData<Event<Boolean>>()
@@ -47,14 +46,15 @@ constructor(
 
     init {
         emptyNumber.addSource(number) { value ->
-            emptyNumber.value = value.isEmpty()
+            emptyNumber.value = value.isBlank()
         }
         number.value = initialNumber
     }
 
     @UiThread
     fun confirm() {
-        confirmEvent.value = Event(number.value.orEmpty())
+        val destination = number.value.orEmpty()
+        if (destination.isNotBlank()) confirmEvent.value = Event(destination)
     }
 
     @UiThread

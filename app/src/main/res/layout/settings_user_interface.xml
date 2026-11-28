@@ -13,8 +13,8 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="20dp"
-        android:background="@drawable/shape_squircle_white_background">
+        android:paddingBottom="14dp"
+        android:background="@drawable/mytel_detail_surface">
 
         <androidx.constraintlayout.widget.Group
             android:layout_width="wrap_content"
@@ -51,7 +51,7 @@
             android:onClick="@{() -> viewModel.toggleAutoShowDialpad()}"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
             android:checked="@{viewModel.autoShowDialpad}"
             app:layout_constraintEnd_toEndOf="parent"
@@ -62,7 +62,7 @@
             android:id="@+id/theme_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
             android:text="@string/settings_user_interface_theme_title"
@@ -83,7 +83,7 @@
             android:paddingEnd="@dimen/spinner_end_padding"
             android:overlapAnchor="false"
             android:spinnerMode="dropdown"
-            android:popupBackground="@drawable/shape_squircle_white_background"
+            android:popupBackground="@drawable/mytel_detail_surface"
             app:layout_constraintHorizontal_bias="0"
             app:layout_constraintTop_toBottomOf="@id/theme_title"
             app:layout_constraintStart_toStartOf="@id/theme_title"
@@ -106,7 +106,7 @@
             android:id="@+id/color_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
             android:text="@string/settings_user_interface_color_title"
@@ -127,7 +127,7 @@
             android:paddingEnd="@dimen/spinner_end_padding"
             android:overlapAnchor="false"
             android:spinnerMode="dropdown"
-            android:popupBackground="@drawable/shape_squircle_white_background"
+            android:popupBackground="@drawable/mytel_detail_surface"
             app:layout_constraintHorizontal_bias="0"
             app:layout_constraintTop_toBottomOf="@id/color_title"
             app:layout_constraintStart_toStartOf="@id/color_title"

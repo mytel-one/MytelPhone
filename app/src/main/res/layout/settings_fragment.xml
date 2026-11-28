@@ -79,13 +79,6 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent">
                     <androidx.appcompat.widget.AppCompatTextView
-                        style="@style/MyTel.Ux.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginBottom="16dp"
-                        android:text="@string/mytel_ux_settings_intro" />
-                    <androidx.appcompat.widget.AppCompatTextView
                         android:id="@+id/user_interface"
                         style="@style/MyTel.Ux.Section"
                         android:text="@string/mytel_ux_appearance"
@@ -104,8 +97,8 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:padding="16dp"
-                        android:layout_marginTop="16dp"
-                        android:background="@drawable/shape_squircle_white_background">
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/mytel_detail_surface">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -116,6 +109,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginEnd="12dp"
+                                android:onClick="@{() -> viewModel.toggleKeepAliveThirdPartyAccountService()}"
                                 android:text="@string/mytel_ux_background_calls"
                                 android:labelFor="@id/background_connection_switch" />
                             <com.google.android.material.materialswitch.MaterialSwitch

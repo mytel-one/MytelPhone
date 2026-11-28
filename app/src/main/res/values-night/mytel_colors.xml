@@ -3,4 +3,5 @@
     <color name="mytel_page_bg">#06101C</color>
     <color name="mytel_text">#E8F1FC</color>
     <color name="mytel_border">#364860</color>
+    <color name="mytel_detail_surface">#112234</color>
 </resources>

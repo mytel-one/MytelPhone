@@ -81,7 +81,8 @@ class SettingsViewModel
 
     // Calls settings
     val echoCancellerEnabled = MutableLiveData<Boolean>()
-    val calibratedEchoCancellerValue = MutableLiveData<String>()
+    val calibratedEchoCancellerValue = MutableLiveData(AppUtils.getString(R.string.mytel_calibration_ready))
+    val calibrationInProgress = MutableLiveData(false)
 
     val adaptiveRateControlEnabled = MutableLiveData<Boolean>()
 
@@ -489,12 +490,20 @@ class SettingsViewModel
 
     @UiThread
     fun calibrateEchoCanceller() {
+        if (calibrationInProgress.value == true) return
+        calibrationInProgress.value = true
         coreContext.postOnCoreThread { core ->
-            Log.i("$TAG Starting echo canceller calibration")
-            core.startEchoCancellerCalibration()
+            if (core.callsNb > 0) {
+                calibratedEchoCancellerValue.postValue(AppUtils.getString(R.string.mytel_calibration_after_call))
+                calibrationInProgress.postValue(false)
+                return@postOnCoreThread
+            }
             calibratedEchoCancellerValue.postValue(
                 AppUtils.getString(R.string.settings_calls_calibrate_echo_canceller_in_progress)
             )
+            if (core.startEchoCancellerCalibration() != 0) {
+                echoCancellerCalibrationFinished(EcCalibratorStatus.Failed, 0)
+            }
         }
     }
 
@@ -988,6 +997,7 @@ class SettingsViewModel
 
         coreContext.postOnCoreThread {
             corePreferences.useProximitySensor = newValue
+            coreContext.updateCallProximity()
             useProximitySensor.postValue(newValue)
         }
     }
@@ -1245,6 +1255,7 @@ class SettingsViewModel
             else -> ""
         }
         calibratedEchoCancellerValue.postValue(value)
+        calibrationInProgress.postValue(false)
     }
 
     @UiThread

@@ -291,7 +291,7 @@ class ContactViewModel
             // Only show contact's devices for Linphone accounts
             showContactTrustAndDevices.postValue(defaultDomain)
 
-            expandDevicesTrust.postValue(defaultDomain)
+            expandDevicesTrust.postValue(false)
             coreContext.contactsManager.addListener(contactsListener)
         }
     }

@@ -23,13 +23,12 @@
     <string name="mytel_ux_cancel_connection">Cancel connection</string>
     <string name="mytel_ux_connection_cancelled">Connection cancelled. You can check your details and try again.</string>
     <string name="mytel_ux_setup_help">Your administrator can help with account details and server access.</string>
-    <string name="mytel_ux_settings_intro">Make MyTel work the way you do.</string>
     <string name="mytel_ux_appearance">Appearance</string>
     <string name="mytel_ux_everyday_settings">Everyday settings</string>
     <string name="mytel_ux_more_settings">More settings</string>
     <string name="mytel_ux_more_settings_help">Network, security, directories and administrator options.</string>
-    <string name="mytel_ux_background_calls">Stay reachable in the background</string>
-    <string name="mytel_ux_background_help">Keep the connection service running. Android battery settings and network access also affect incoming calls.</string>
+    <string name="mytel_ux_background_calls">Receive calls in the background</string>
+    <string name="mytel_ux_background_help">Allow background activity in Android settings to keep MyTel reachable.</string>
     <string name="mytel_ux_background_prompt">For incoming calls, review MyTel background activity and battery access in Android settings.</string>
     <string name="mytel_ux_android_app_settings">Android app settings</string>
     <string name="mytel_ux_android_app_settings_help">Review permissions, notifications and battery restrictions.</string>
@@ -58,4 +57,8 @@
     <string name="mytel_ux_permission_continue">Continue with permissions</string>
     <string name="mytel_ux_permission_later">Not now</string>
     <string name="mytel_ux_voice_message_ready">Microphone ready. Tap the microphone to record a voice message.</string>
+    <string name="mytel_contact_details">Contact details</string>
+    <string name="mytel_calls_screen_at_ear">Turn off the screen at your ear during calls</string>
+    <string name="mytel_calibration_ready">Tap to run the speaker test.</string>
+    <string name="mytel_calibration_after_call">End your call, then tap to run the test.</string>
 </resources>

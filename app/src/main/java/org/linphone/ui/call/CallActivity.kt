@@ -266,11 +266,6 @@ class CallActivity : GenericActivity() {
             }
         }
 
-        callViewModel.proximitySensorEnabled.observe(this) { enabled ->
-            Log.i("$TAG ${if (enabled) "Enabling" else "Disabling"} proximity sensor")
-            coreContext.enableProximitySensor(enabled)
-        }
-
         callViewModel.goToCallEvent.observe(this) {
             it.consume {
                 navigateToActiveCall(true)
@@ -468,13 +463,11 @@ class CallActivity : GenericActivity() {
 
         coreContext.postOnCoreThread {
             coreContext.notificationsManager.showInCallForegroundServiceNotificationIfNeeded()
-            callViewModel.updateProximitySensor()
         }
     }
 
     override fun onPause() {
         permissionUiActive = false
-        coreContext.enableProximitySensor(false)
 
         super.onPause()
 
@@ -484,7 +477,6 @@ class CallActivity : GenericActivity() {
 
     override fun onDestroy() {
         permissionUiActive = false
-        coreContext.enableProximitySensor(false)
 
         super.onDestroy()
 
