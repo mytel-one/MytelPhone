@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mytel_audio_jitter_buffer_title">Receive audio jitter buffer</string>
+    <string name="mytel_audio_jitter_buffer_row">Receive audio jitter buffer (%s)</string>
+    <string name="mytel_audio_jitter_buffer_auto">Automatic</string>
+    <string name="mytel_audio_jitter_buffer_manual">Manual</string>
+    <string name="mytel_audio_jitter_buffer_value">%d ms</string>
+    <string name="mytel_audio_jitter_buffer_ms_label">Buffer size in milliseconds</string>
+    <string name="mytel_audio_jitter_buffer_range">Enter a whole number between %1$d and %2$d ms.</string>
+    <string name="mytel_audio_jitter_buffer_help">Applies to the audio this device receives on new calls for this account. PBX settings stay unchanged. A larger buffer may smooth uneven audio but adds delay.</string>
+    <string name="mytel_audio_jitter_buffer_save">Save</string>
+    <string name="mytel_audio_jitter_buffer_save_error">Could not save the jitter buffer setting.</string>
+</resources>

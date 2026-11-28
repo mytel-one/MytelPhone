@@ -43,6 +43,7 @@ import org.linphone.core.TransportType
 import org.linphone.core.tools.Log
 import org.linphone.ui.GenericViewModel
 import org.linphone.utils.Event
+import org.linphone.utils.ReceiveAudioJitterBuffer
 
 class AccountSettingsViewModel
     @UiThread
@@ -108,6 +109,7 @@ class AccountSettingsViewModel
     val cpimInBasicChatRooms = MutableLiveData<Boolean>()
 
     val accountFoundEvent = MutableLiveData<Event<Boolean>>()
+    val receiveAudioJitterBuffer = MutableLiveData<Int>()
 
     val clientCertificateEligible = MutableLiveData(false)
 
@@ -153,6 +155,9 @@ class AccountSettingsViewModel
                 updateClientCertificateStatus(core)
 
                 val params = account.params
+                receiveAudioJitterBuffer.postValue(
+                    ReceiveAudioJitterBuffer.fromAccountValue(params.getCustomParam(ReceiveAudioJitterBuffer.ACCOUNT_KEY))
+                )
                 val pushAvailableForDomain = params.identityAddress?.domain in corePreferences.pushNotificationCompatibleDomains
                 isDomainInPushNotificationCompatibleList.postValue(pushAvailableForDomain)
                 if (pushAvailableForDomain) {
@@ -404,6 +409,31 @@ class AccountSettingsViewModel
     @UiThread
     fun toggleAdvancedSettingsExpand() {
         expandAdvancedSettings.value = expandAdvancedSettings.value == false
+    }
+
+    @UiThread
+    fun setReceiveAudioJitterBuffer(milliseconds: Int) {
+        if (milliseconds != ReceiveAudioJitterBuffer.AUTOMATIC && !ReceiveAudioJitterBuffer.isManualValue(milliseconds)) return
+        val before = receiveAudioJitterBuffer.value ?: return
+        if (before == milliseconds) return
+        receiveAudioJitterBuffer.value = null
+
+        coreContext.postOnCoreThread { core ->
+            if (!::account.isInitialized || core.accountList.none { it.nativePointer == account.nativePointer }) {
+                receiveAudioJitterBuffer.postValue(before)
+                showRedToast(R.string.mytel_audio_jitter_buffer_save_error, R.drawable.warning_circle)
+                return@postOnCoreThread
+            }
+
+            val params = account.params.clone()
+            params.addCustomParam(ReceiveAudioJitterBuffer.ACCOUNT_KEY, milliseconds.toString())
+            if (account.setParams(params) != 0 || core.configSync() != 0) {
+                showRedToast(R.string.mytel_audio_jitter_buffer_save_error, R.drawable.warning_circle)
+            }
+            receiveAudioJitterBuffer.postValue(
+                ReceiveAudioJitterBuffer.fromAccountValue(account.params.getCustomParam(ReceiveAudioJitterBuffer.ACCOUNT_KEY))
+            )
+        }
     }
 
     @UiThread

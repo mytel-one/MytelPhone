@@ -352,6 +352,22 @@
                             android:visibility="@{viewModel.clientCertificateStored ? View.VISIBLE : View.GONE}" />
                     </LinearLayout>
 
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/receive_audio_jitter_buffer"
+                        style="@style/MyTel.Ux.Section"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_marginTop="16dp"
+                        android:enabled="false"
+                        android:gravity="start|center_vertical"
+                        android:text="@string/mytel_audio_jitter_buffer_title"
+                        android:textAllCaps="false"
+                        app:layout_constraintWidth_max="@dimen/section_max_width"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/client_certificate_settings" />
+
                     <androidx.appcompat.widget.AppCompatTextView
                         style="@style/section_header_style"
                         android:id="@+id/nat_policy_settings_header"
@@ -369,7 +385,7 @@
                         app:layout_constraintWidth_max="@dimen/section_max_width"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/client_certificate_settings" />
+                        app:layout_constraintTop_toBottomOf="@id/receive_audio_jitter_buffer" />
 
                     <include
                         android:id="@+id/nat_policy_settings"
