@@ -425,9 +425,12 @@ class AccountSettingsViewModel
                 return@postOnCoreThread
             }
 
-            val params = account.params.clone()
+            val previousParams = account.params
+            val params = previousParams.clone()
             params.addCustomParam(ReceiveAudioJitterBuffer.ACCOUNT_KEY, milliseconds.toString())
             if (account.setParams(params) != 0 || core.configSync() != 0) {
+                account.setParams(previousParams.clone())
+                core.configSync()
                 showRedToast(R.string.mytel_audio_jitter_buffer_save_error, R.drawable.warning_circle)
             }
             receiveAudioJitterBuffer.postValue(
