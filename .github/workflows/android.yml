@@ -1,6 +1,17 @@
 name: Android CI
 
 on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
     inputs:
       upload_apk:
@@ -17,28 +28,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  fetch-sdk:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Fetch the signed-build SDK input by its fixed GitHub asset ID
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api -H 'Accept: application/octet-stream' 'repos/mytel-one/MytelPhone/releases/assets/805853797' > "$RUNNER_TEMP/final.aar"
-          echo "62bd5d2d66ac53a1d526e6252ae46815e20d8120adcea8d2129ab9f26e030d22  $RUNNER_TEMP/final.aar" | sha256sum -c -
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: verified-sdes-input
-          path: ${{ runner.temp }}/final.aar
-          retention-days: 1
-          if-no-files-found: error
   build:
-    needs: fetch-sdk
-    permissions:
-      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -57,12 +47,8 @@ jobs:
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
           log-accepted-android-sdk-licenses: false
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: verified-sdes-input
-          path: ${{ runner.temp }}
       - name: Verify and build debug APK
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug "-Pmytel.sdkAar=$RUNNER_TEMP/final.aar" --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
 
       - name: Upload APK artifact
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_apk }}
