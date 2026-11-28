@@ -17,6 +17,7 @@ from verify_android_distribution import DEFAULT_ABIS, inspect_elf
 UPSTREAM_SHA256 = "595ba9d1e34623595c0fe69df230263af6dbcdd46ddea6f9c823868ba6b28eab"
 PATCH_SHA256 = {
     "reliable-sip-return.patch": "18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7",
+    "account-secure-sdes.patch": "43ffd495b44f4e49f338d14a2fbebdeadace923be6c793512b134503fb0c2cce",
     "account-receive-jitter.patch": "424801a9b2109f8a3f82a3037e9aa9dbc0059f94ce4311a4eb8dc82a51def368",
 }
 CONFIG = Path(__file__).resolve().parents[1] / "native-sdk"

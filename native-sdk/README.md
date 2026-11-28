@@ -1,6 +1,8 @@
 # Android SIP SDK for MyTel 3.2.4
 
-The application uses the Linphone Java API and resources from upstream version `5.6.0-alpha.190+026b4e9992`. The SIP response patch sends responses through the reliable connection on which the request arrived, including when the Via header advertises a different port. The receive audio jitter buffer patch reads the local SIP account setting and applies it to the audio stream for that call. Automatic uses the existing engine defaults. Manual selects a fixed buffer of 20ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“500 ms. These settings stay on the device and apply to new calls.
+The application uses the Linphone Java API and resources from upstream version `5.6.0-alpha.190+026b4e9992`. The SIP response patch sends responses through the reliable connection on which the request arrived, including when the Via header advertises a different port. The receive audio jitter buffer patch reads the local SIP account setting and applies it to the audio stream for that call. Automatic uses the existing engine defaults. Manual selects a fixed buffer of 20 to 500 ms. These settings stay on the device and apply to new calls.
+
+The explicit secure MyTelSBC account profile requires SDES-SRTP on its media streams. The engine retains this requirement on updates and never retries a rejected secure offer as plain RTP. Other accounts use their existing media settings.
 
 ## Build the SDK
 
@@ -8,9 +10,9 @@ Use a Linux or macOS Android build host with the upstream prerequisites. Check o
 
 | Patch | SHA-256 |
 | --- | --- |
-| [Account-specific mandatory SDES-SRTP](account-secure-sdes.patch) | `43ffd495b44f4e49f338d14a2fbebdeadace923be6c793512b134503fb0c2cce` |
 | [Reliable SIP response routing](reliable-sip-return.patch) | `18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7` |
 | [Receive audio jitter buffer per account](account-receive-jitter.patch) | `424801a9b2109f8a3f82a3037e9aa9dbc0059f94ce4311a4eb8dc82a51def368` |
+| [Account-specific mandatory SDES-SRTP](account-secure-sdes.patch) | `43ffd495b44f4e49f338d14a2fbebdeadace923be6c793512b134503fb0c2cce` |
 
 The upstream source is maintained in the [Linphone SDK repository](https://github.com/BelledonneCommunications/linphone-sdk). The exact dependency commits and public source locations are listed in [upstream-gitlinks.tsv](upstream-gitlinks.tsv). The MyTel native loopback controls can be run with `bash native-sdk/regression/run-native.sh <sdk-checkout> <new-test-directory>`.
 
