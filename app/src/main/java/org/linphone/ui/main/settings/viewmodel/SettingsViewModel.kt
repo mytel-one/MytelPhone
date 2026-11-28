@@ -346,11 +346,9 @@ class SettingsViewModel
                     delay
                 )
                 calibratedEchoCancellerValue.postValue(label)
-            } else if (delay == 0) {
+            } else if (delay < 0) {
                 calibratedEchoCancellerValue.postValue(
-                    AppUtils.getString(
-                        R.string.settings_calls_calibrate_echo_canceller_done_no_echo
-                    )
+                    AppUtils.getString(R.string.settings_calls_calibrate_echo_canceller_failed)
                 )
             }
 
