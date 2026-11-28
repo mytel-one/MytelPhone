@@ -109,7 +109,7 @@ class AccountSettingsViewModel
     val cpimInBasicChatRooms = MutableLiveData<Boolean>()
 
     val accountFoundEvent = MutableLiveData<Event<Boolean>>()
-    val receiveAudioJitterBuffer = MutableLiveData<Int>()
+    val receiveAudioJitterBuffer = MutableLiveData<Int?>()
 
     val clientCertificateEligible = MutableLiveData(false)
 
