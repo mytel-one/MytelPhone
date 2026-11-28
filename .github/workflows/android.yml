@@ -2,13 +2,13 @@ name: Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [build/android-secure-acceptance-v324]
     tags: ['v*']
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    branches: [main]
+    branches: [build/android-secure-acceptance-v324]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-${{ github.ref }}
@@ -47,8 +48,22 @@ jobs:
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
           log-accepted-android-sdk-licenses: false
 
+      - name: Assemble the verified native SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 46183494969 --pattern 'mytel-sip-engine-*' --dir "$RUNNER_TEMP/native-assets"
+          mkdir "$RUNNER_TEMP/engines"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            mv "$RUNNER_TEMP/native-assets/mytel-sip-engine-$abi" "$RUNNER_TEMP/engines/$abi"
+          done
+          base=https://download.linphone.org/maven_repository/org/linphone/linphone-sdk-android
+          rev=5.6.0-alpha.190+026b4e9992
+          curl --fail --location --retry 3 --retry-all-errors -o "$RUNNER_TEMP/upstream.aar" "$base/$rev/linphone-sdk-android-$rev.aar"
+          python3 tools/prepare_mytel_sdk.py --upstream "$RUNNER_TEMP/upstream.aar" --engines "$RUNNER_TEMP/engines" --output "$RUNNER_TEMP/final.aar"
       - name: Verify and build debug APK
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug "-Pmytel.sdkAar=$RUNNER_TEMP/final.aar" --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
 
       - name: Upload APK artifact
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_apk }}
