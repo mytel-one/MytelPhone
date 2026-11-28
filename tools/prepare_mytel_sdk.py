@@ -15,7 +15,10 @@ from zipfile import ZipFile
 from verify_android_distribution import DEFAULT_ABIS, inspect_elf
 
 UPSTREAM_SHA256 = "595ba9d1e34623595c0fe69df230263af6dbcdd46ddea6f9c823868ba6b28eab"
-PATCH_SHA256 = "18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7"
+PATCH_SHA256 = {
+    "reliable-sip-return.patch": "18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7",
+    "account-receive-jitter.patch": "424801a9b2109f8a3f82a3037e9aa9dbc0059f94ce4311a4eb8dc82a51def368",
+}
 CONFIG = Path(__file__).resolve().parents[1] / "native-sdk"
 
 
@@ -38,7 +41,9 @@ def read_pins() -> dict[str, str]:
 def prepare(upstream: Path, engines: Path, output: Path, abis: tuple[str, ...]) -> None:
     if output.exists():
         raise FileExistsError(output)
-    if digest_file(upstream) != UPSTREAM_SHA256 or digest_file(CONFIG / "reliable-sip-return.patch") != PATCH_SHA256:
+    if digest_file(upstream) != UPSTREAM_SHA256 or any(
+        digest_file(CONFIG / name) != expected for name, expected in PATCH_SHA256.items()
+    ):
         raise ValueError("Unexpected upstream AAR or SDK source patch")
     pins = read_pins()
     for abi in abis:

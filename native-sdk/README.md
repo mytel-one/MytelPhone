@@ -4,7 +4,12 @@ The application uses the Linphone Java API and resources from upstream version `
 
 ## Build the SDK
 
-Use a Linux or macOS Android build host with the upstream prerequisites. Check out the Linphone SDK and its pinned submodules at commit `026b4e99928da77a75f7852dd5c8631bd1a3ae17`. Use Android NDK r30 (build 16248370) and native API 21. Apply `native-sdk/reliable-sip-return.patch` from this application at the SDK root. The patch SHA-256 is `18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7`.
+Use a Linux or macOS Android build host with the upstream prerequisites. Check out the Linphone SDK and its pinned submodules at commit `026b4e99928da77a75f7852dd5c8631bd1a3ae17`. Use Android NDK r30 (build 16248370) and native API 21. Apply these patches from the SDK root in order.
+
+| Patch | SHA-256 |
+| --- | --- |
+| [Reliable SIP response routing](reliable-sip-return.patch) | `18645df2437b1a422951b68eb369edb2d47eb690cdc18f77cd5c63b346a25ed7` |
+| [Receive audio jitter buffer per account](account-receive-jitter.patch) | `424801a9b2109f8a3f82a3037e9aa9dbc0059f94ce4311a4eb8dc82a51def368` |
 
 The upstream source is maintained in the [Linphone SDK repository](https://github.com/BelledonneCommunications/linphone-sdk). The exact dependency commits and public source locations are listed in [upstream-gitlinks.tsv](upstream-gitlinks.tsv). The MyTel native loopback controls can be run with `bash native-sdk/regression/run-native.sh <sdk-checkout> <new-test-directory>`.
 
