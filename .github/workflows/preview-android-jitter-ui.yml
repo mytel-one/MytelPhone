@@ -1,0 +1,44 @@
+name: Compile Android jitter settings against the released Java SDK
+
+on:
+  push:
+    branches: [build/android-jitter-ui]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-jitter-ui-preview
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Get the released Android 3.2.1 SDK
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 \
+            'https://github.com/mytel-one/MytelPhone/releases/download/v3.2.1/MyTel-sip-sdk-3.2.1.aar' \
+            --output "$RUNNER_TEMP/MyTel-sip-sdk-3.2.1.aar"
+          printf '%s  %s\n' '98386aac503691a847d746c953798ae2f6a8cbacc968e51e46904dbb14058dd1' \
+            "$RUNNER_TEMP/MyTel-sip-sdk-3.2.1.aar" | sha256sum --check
+      - name: Check app code and resources
+        run: |
+          # The released AAR verifies the Java surface only. This preview APK is not distributed.
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
+            --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
+            "-Pmytel.sdkAar=$RUNNER_TEMP/MyTel-sip-sdk-3.2.1.aar"
