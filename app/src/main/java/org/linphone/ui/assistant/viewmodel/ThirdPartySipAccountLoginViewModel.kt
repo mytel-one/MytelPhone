@@ -41,6 +41,8 @@ import org.linphone.core.AuthInfo
 import org.linphone.core.Core
 import org.linphone.core.CoreListenerStub
 import org.linphone.core.Factory
+import org.linphone.core.MediaEncryption
+import org.linphone.core.SbcMediaProfile
 import org.linphone.core.Reason
 import org.linphone.core.RegistrationState
 import org.linphone.core.SipClientIdentity
@@ -97,6 +99,8 @@ class ThirdPartySipAccountLoginViewModel
 
     val readingClientCertificate = MutableLiveData(false)
 
+    val secureSbc = MutableLiveData(false)
+
     val clientCertificateSelected = MutableLiveData(false)
 
     private var clientIdentity: SipClientIdentity? = null
@@ -115,7 +119,7 @@ class ThirdPartySipAccountLoginViewModel
     private data class LoginInput(
         val username: String, val authId: String, val password: String, val server: String,
         val displayName: String, val outbound: String, val proxy: String, val transport: String,
-        val prefix: String, val prefixIso: String, val clientIdentity: SipClientIdentity?
+        val prefix: String, val prefixIso: String, val clientIdentity: SipClientIdentity?, val secureSbc: Boolean
     ) {
         val routes: List<String> get() = listOf(server, outbound, proxy)
     }
@@ -229,8 +233,9 @@ class ThirdPartySipAccountLoginViewModel
         val input = LoginInput(
             username.value.orEmpty().trim(), authId.value.orEmpty().trim(), password.value.orEmpty(),
             domain.value.orEmpty().trim(), displayName.value.orEmpty().trim(), outboundProxy.value.orEmpty().trim(),
-            proxy.value.orEmpty().trim(), transport.value.orEmpty(), internationalPrefix.value.orEmpty().trim(),
-            internationalPrefixIsoCountryCode.value.orEmpty(), clientIdentity
+            proxy.value.orEmpty().trim(), if (secureSbc.value == true) "TLS" else transport.value.orEmpty(),
+            internationalPrefix.value.orEmpty().trim(),
+            internationalPrefixIsoCountryCode.value.orEmpty(), clientIdentity, secureSbc.value == true
         )
         val routes = input.routes
         val need = SipLocalNetworkPolicy.routes(routes)
@@ -339,6 +344,14 @@ class ThirdPartySipAccountLoginViewModel
         coreContext.postOnCoreThread { core ->
             if (!attempts.isCurrent(attempt)) return@postOnCoreThread
             try {
+                if (input.secureSbc && !SbcMediaProfile.verifiesServer(core)) {
+                    failLogin(core, attempt, AppUtils.getString(R.string.mytel_secure_sbc_verification))
+                    return@postOnCoreThread
+                }
+                if (input.secureSbc && !core.isMediaEncryptionSupported(MediaEncryption.SRTP)) {
+                    failLogin(core, attempt, AppUtils.getString(R.string.mytel_secure_sbc_unavailable))
+                    return@postOnCoreThread
+                }
                 core.loadConfigFromXml(corePreferences.thirdPartyDefaultValuesPath)
 
                 val domainValue = serverValue
@@ -449,6 +462,13 @@ class ThirdPartySipAccountLoginViewModel
                     }
                 }
 
+                if (input.secureSbc) {
+                    if (!SbcMediaProfile.usesTls(accountParams)) {
+                        failLogin(core, attempt, AppUtils.getString(R.string.mytel_secure_sbc_tls))
+                        return@postOnCoreThread
+                    }
+                    accountParams.addCustomParam(SbcMediaProfile.KEY, SbcMediaProfile.REQUIRED)
+                }
                 newlyCreatedAccount = core.createAccount(accountParams)
                 pendingAttempt = attempt
                 core.addListener(coreListener)

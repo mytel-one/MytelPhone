@@ -255,7 +255,11 @@ class AccountModel
                 R.string.manage_account_status_failed_summary
             )
             RegistrationState.Ok -> AppUtils.getString(
-                R.string.manage_account_status_connected_summary
+                if (org.linphone.core.SbcMediaProfile.enabled(account.params)) {
+                    R.string.mytel_secure_sbc_registered
+                } else {
+                    R.string.manage_account_status_connected_summary
+                }
             )
             RegistrationState.None -> AppUtils.getString(
                 R.string.manage_account_status_disconnected_summary

@@ -321,6 +321,22 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/account_settings">
 
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/secure_sbc_profile"
+                            style="@style/material_switch_style"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/mytel_secure_sbc"
+                            android:enabled="@{viewModel.secureSbc != null}"
+                            android:checked="@{viewModel.secureSbc == true}"
+                            android:onClick="@{() -> viewModel.toggleSecureSbc()}" />
+                        <TextView
+                            style="@style/MyTel.Ux.Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            android:text="@string/mytel_secure_sbc_help" />
                         <TextView
                             style="@style/settings_title_style"
                             android:layout_width="match_parent"

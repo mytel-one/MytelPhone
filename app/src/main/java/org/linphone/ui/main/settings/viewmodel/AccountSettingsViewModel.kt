@@ -39,6 +39,8 @@ import org.linphone.core.Core
 import org.linphone.core.Factory
 import org.linphone.core.NatPolicy
 import org.linphone.core.SipClientIdentity
+import org.linphone.core.MediaEncryption
+import org.linphone.core.SbcMediaProfile
 import org.linphone.core.TransportType
 import org.linphone.core.tools.Log
 import org.linphone.ui.GenericViewModel
@@ -111,6 +113,8 @@ class AccountSettingsViewModel
     val accountFoundEvent = MutableLiveData<Event<Boolean>>()
     val receiveAudioJitterBuffer = MutableLiveData<Int?>()
 
+    val secureSbc = MutableLiveData<Boolean?>()
+
     val clientCertificateEligible = MutableLiveData(false)
 
     val clientCertificateStored = MutableLiveData(false)
@@ -155,6 +159,7 @@ class AccountSettingsViewModel
                 updateClientCertificateStatus(core)
 
                 val params = account.params
+                secureSbc.postValue(SbcMediaProfile.enabled(params))
                 receiveAudioJitterBuffer.postValue(
                     ReceiveAudioJitterBuffer.fromAccountValue(params.getCustomParam(ReceiveAudioJitterBuffer.ACCOUNT_KEY))
                 )
@@ -272,6 +277,11 @@ class AccountSettingsViewModel
                     }
                 } else {
                     newParams.setRoutesAddresses(arrayOf<Address>())
+                }
+
+                if (SbcMediaProfile.enabled(newParams) && !SbcMediaProfile.usesTls(newParams)) {
+                    showRedToast(R.string.mytel_secure_sbc_tls, R.drawable.warning_circle)
+                    return@postOnCoreThread
                 }
 
                 if (::natPolicy.isInitialized) {
@@ -409,6 +419,37 @@ class AccountSettingsViewModel
     @UiThread
     fun toggleAdvancedSettingsExpand() {
         expandAdvancedSettings.value = expandAdvancedSettings.value == false
+    }
+
+    @UiThread
+    fun toggleSecureSbc() {
+        val previous = secureSbc.value ?: return
+        secureSbc.value = null
+        coreContext.postOnCoreThread { core ->
+            if (!::account.isInitialized || core.accountList.none { it.nativePointer == account.nativePointer }) {
+                secureSbc.postValue(previous)
+                return@postOnCoreThread
+            }
+            val original = account.params
+            val changed = original.clone()
+            when {
+                !previous && !SbcMediaProfile.usesTls(changed) ->
+                    showRedToast(R.string.mytel_secure_sbc_tls, R.drawable.warning_circle)
+                !previous && !SbcMediaProfile.verifiesServer(core) ->
+                    showRedToast(R.string.mytel_secure_sbc_verification, R.drawable.warning_circle)
+                !previous && !core.isMediaEncryptionSupported(MediaEncryption.SRTP) ->
+                    showRedToast(R.string.mytel_secure_sbc_unavailable, R.drawable.warning_circle)
+                else -> {
+                    changed.addCustomParam(SbcMediaProfile.KEY, if (previous) "" else SbcMediaProfile.REQUIRED)
+                    if (account.setParams(changed) != 0 || core.configSync() != 0) {
+                        account.setParams(original)
+                        core.configSync()
+                        showRedToast(R.string.mytel_secure_sbc_save_error, R.drawable.warning_circle)
+                    }
+                }
+            }
+            secureSbc.postValue(SbcMediaProfile.enabled(account.params))
+        }
     }
 
     @UiThread
