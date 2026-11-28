@@ -1,0 +1,122 @@
+--- a/liblinphone/src/conference/session/audio-stream.cpp
++++ b/liblinphone/src/conference/session/audio-stream.cpp
+@@ -20,6 +20,7 @@
+ 
+ #include "ms2-streams.h"
+ 
++#include <charconv>
+ #include <cmath>
+ 
+ #include "bctoolbox/defs.h"
+@@ -30,6 +31,8 @@
+ #include "mediastreamer2/msnoisesuppressor.h"
+ #include "mediastreamer2/msvolume.h"
+ 
++#include "account/account.h"
++#include "account/account-params.h"
+ #include "call/call.h"
+ #include "conference/client-conference.h"
+ #include "conference/conference.h"
+@@ -363,9 +366,27 @@
+ 		}
+ 	}
+ }
++// Read the local receive policy from the account selected for this call.
++static int getAccountAudioJitterBufferMs(const std::shared_ptr<Account> &account) {
++	if (!account) return 0;
++	const auto &value = account->getAccountParams()->getCustomParam("mytel_audio_receive_jitter_ms");
++	if (value.empty() || value.size() > 3 || value.front() == '0') return 0;
++	int sizeMs = 0;
++	const auto *end = value.data() + value.size();
++	const auto parsed = std::from_chars(value.data(), end, sizeMs);
++	return parsed.ec == std::errc() && parsed.ptr == end && sizeMs >= 20 && sizeMs <= 500 ? sizeMs : 0;
++}
++
+ void MS2AudioStream::render(const OfferAnswerContext &params, CallSession::State targetState) {
+ 	const auto &stream = params.getResultStreamDescription();
+ 
++	// Do not retune a running call when its account settings are edited. An early
++	// media session can be assigned a different local account before it is accepted.
++	const auto &account = getMediaSessionPrivate().getDestAccount();
++	const int jitterBufferMs = account && mJitterBufferAccount.lock() == account
++	                               ? mAccountJitterBufferMs
++	                               : getAccountAudioJitterBufferMs(account);
++	const bool jitterBufferChanged = jitterBufferMs != mAccountJitterBufferMs;
+ 	bool basicChangesHandled = handleBasicChanges(params, targetState);
+ 
+ 	auto outputAudioDevice = getMediaSessionPrivate().getCurrentOutputAudioDevice();
+@@ -415,7 +436,7 @@
+ 					        << expectedStreamType << "...";
+ 			}
+ 
+-			if (mRestartStreamRequired) {
++			if (mRestartStreamRequired || jitterBufferChanged) {
+ 				stop();
+ 				mRestartStreamRequired = false;
+ 			} else {
+@@ -616,6 +637,15 @@
+ 		}
+ 
+ 		audio_stream_set_audio_route_changed_callback(mStream, &MS2AudioStream::audioRouteChangeCb, &getCore());
++
++		// Apply settings before the RTP receiver starts reading this session. A
++		// return from a fixed policy to Auto restores the existing core settings.
++		if (jitterBufferMs > 0 || jitterBufferChanged) {
++			if (mStream->ms.state == MSStreamPreparing) audio_stream_unprepare_sound(mStream);
++			applyJitterBufferParams(mSessions.rtp_session, jitterBufferMs);
++		}
++		mJitterBufferAccount = account;
++		mAccountJitterBufferMs = jitterBufferMs;
+ 
+ 		int err = audio_stream_start_from_io(mStream, audioProfile, dest.rtpAddr.c_str(), dest.rtpPort,
+ 		                                     dest.rtcpAddr.c_str(), dest.rtcpPort, usedPt, &io);
+--- a/liblinphone/src/conference/session/ms2-stream.cpp
++++ b/liblinphone/src/conference/session/ms2-stream.cpp
+@@ -862,7 +862,7 @@
+ 	return OrtpJitterBufferRecursiveLeastSquare;
+ }
+ 
+-void MS2Stream::applyJitterBufferParams(RtpSession *session) {
++void MS2Stream::applyJitterBufferParams(RtpSession *session, int audioOverrideMs) {
+ 	LinphoneConfig *config = linphone_core_get_config(getCCore());
+ 	JBParameters params;
+ 	rtp_session_get_jitter_buffer_params(session, &params);
+@@ -889,6 +889,11 @@
+ 		default:
+ 			lError() << "applyJitterBufferParams(): should not happen";
+ 			break;
++	}
++	if (getType() == SalAudio && audioOverrideMs > 0) {
++		if (params.max_size < audioOverrideMs) params.max_packets = audioOverrideMs * 200 / 1000;
++		params.min_size = params.nom_size = params.max_size = audioOverrideMs;
++		params.adaptive = FALSE;
+ 	}
+ 	params.enabled = params.nom_size > 0;
+ 	if (params.enabled) {
+--- a/liblinphone/src/conference/session/ms2-streams.h
++++ b/liblinphone/src/conference/session/ms2-streams.h
+@@ -111,6 +111,7 @@
+ 	std::string getBindIp();
+ 	int getBindPort();
+ 	void initializeSessions(MediaStream *stream);
++	void applyJitterBufferParams(RtpSession *session, int audioOverrideMs = 0);
+ 	RtpProfile *makeProfile(const std::shared_ptr<SalMediaDescription> &md,
+ 	                        const SalStreamDescription &desc,
+ 	                        int *usedPt,
+@@ -155,7 +156,6 @@
+ 	void initMulticast(const OfferAnswerContext &params);
+ 	void configureRtpSession(RtpSession *session);
+ 	void configureRtpTransport(RtpSession *session);
+-	void applyJitterBufferParams(RtpSession *session);
+ 	void setupSrtp(const OfferAnswerContext &params);
+ 	void setupDtlsParams(MediaStream *ms);
+ 	void initDtlsParams(MediaStream *ms);
+@@ -300,6 +300,8 @@
+ 	static void sAudioStreamActiveSpeakerCb(void *userData, uint32_t ssrc);
+ 
+ 	AudioStream *mStream = nullptr;
++	std::weak_ptr<Account> mJitterBufferAccount;
++	int mAccountJitterBufferMs = 0;
+ 	struct _MSAudioEndpoint *mConferenceEndpoint = nullptr;
+ 	MSSndCard *mCurrentCaptureCard = nullptr;
+ 	MSSndCard *mCurrentPlaybackCard = nullptr;
