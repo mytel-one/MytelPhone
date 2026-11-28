@@ -279,7 +279,7 @@ class AccountSettingsViewModel
                     newParams.setRoutesAddresses(arrayOf<Address>())
                 }
 
-                if (SbcMediaProfile.enabled(newParams) && !SbcMediaProfile.usesTls(newParams)) {
+                if (SbcMediaProfile.enabled(newParams) && !SbcMediaProfile.prepareTlsRoute(newParams)) {
                     showRedToast(R.string.mytel_secure_sbc_tls, R.drawable.warning_circle)
                     return@postOnCoreThread
                 }
@@ -433,7 +433,7 @@ class AccountSettingsViewModel
             val original = account.params
             val changed = original.clone()
             when {
-                !previous && !SbcMediaProfile.usesTls(changed) ->
+                !previous && !SbcMediaProfile.prepareTlsRoute(changed) ->
                     showRedToast(R.string.mytel_secure_sbc_tls, R.drawable.warning_circle)
                 !previous && !SbcMediaProfile.verifiesServer(core) ->
                     showRedToast(R.string.mytel_secure_sbc_verification, R.drawable.warning_circle)

@@ -463,7 +463,7 @@ class ThirdPartySipAccountLoginViewModel
                 }
 
                 if (input.secureSbc) {
-                    if (!SbcMediaProfile.usesTls(accountParams)) {
+                    if (!SbcMediaProfile.prepareTlsRoute(accountParams)) {
                         failLogin(core, attempt, AppUtils.getString(R.string.mytel_secure_sbc_tls))
                         return@postOnCoreThread
                     }
