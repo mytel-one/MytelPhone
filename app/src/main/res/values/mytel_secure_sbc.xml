@@ -3,7 +3,7 @@
     <string name="mytel_secure_sbc_help">Use TLS for signaling and require SDES-SRTP on calls from this account. Import a device certificate below if your administrator requires one.</string>
     <string name="mytel_secure_sbc_tls">Set the SIP server and all outbound routes to TLS before enabling this profile.</string>
     <string name="mytel_secure_sbc_unavailable">This device cannot start calls with the required SDES-SRTP encryption.</string>
-    <string name="mytel_secure_sbc_save_error">Could not save this accountâ€™s secure profile.</string>
+    <string name="mytel_secure_sbc_save_error">Could not save this secure account profile.</string>
     <string name="mytel_secure_sbc_registered">Registered with the SIP server. Each call must negotiate SDES-SRTP.</string>
     <string name="mytel_secure_sbc_verification">Enable TLS certificate and hostname verification to use the secure profile.</string>
 </resources>

@@ -399,8 +399,8 @@
     <string name="settings_advanced_calls">Advanced calls settings</string>
     <string name="settings_advanced_use_smff_format_for_call_recordings_title">Record video calls using H265/AV1</string>
     <string name="settings_advanced_use_smff_format_for_call_recordings_subtitle">Will use a proprietary file format</string>
-    <string name="settings_advanced_media_encryption_title">Media encryption</string>
-    <string name="settings_advanced_media_encryption_mandatory_title">Media encryption mandatory</string>
+    <string name="settings_advanced_media_encryption_title">Default media encryption</string>
+    <string name="settings_advanced_media_encryption_mandatory_title">Require encryption by default</string>
     <string name="settings_advanced_create_e2e_encrypted_conferences_title">Create end-to-end encrypted meetings &amp; group calls</string>
     <string name="settings_advanced_early_media_title">Early-media</string>
     <string name="settings_advanced_accept_early_media_title">Accept early media</string>
