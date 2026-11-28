@@ -8,9 +8,9 @@ SIP calling and team messages for **Android and Windows**, built on the Linphone
 
 | Platform | Version | Download | Release |
 | :--- | :---: | :--- | :--- |
-| **Android** | **3.2.1** | [APK](https://github.com/mytel-one/MytelPhone/releases/download/v3.2.1/MyTel-v3.2.1-android.apk) · [AAB](https://github.com/mytel-one/MytelPhone/releases/download/v3.2.1/MyTel-v3.2.1-android.aab) | [Release notes](https://github.com/mytel-one/MytelPhone/releases/tag/v3.2.1) |
+| **Android** | **3.2.2** | [APK](https://github.com/mytel-one/MytelPhone/releases/download/v3.2.2/MyTel-v3.2.2-android.apk) · [AAB](https://github.com/mytel-one/MytelPhone/releases/download/v3.2.2/MyTel-v3.2.2-android.aab) | [Release notes](https://github.com/mytel-one/MytelPhone/releases/tag/v3.2.2) |
 | **Windows x64 · Public** | **3.1.2** | [Installer](https://github.com/mytel-one/MytelPhone/releases/download/v3.1.2/MyTel-v3.1.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/mytel-one/MytelPhone/releases/download/v3.1.2/MyTel-v3.1.2-windows-x64.zip) | [Release notes](https://github.com/mytel-one/MytelPhone/releases/tag/v3.1.2) |
-| **Windows x64 · Private** | **3.2.1** | GitHub repository access required | [Private release](https://github.com/mytel-one/MytelPhone-private/releases/tag/windows-v3.2.1) |
+| **Windows x64 · Private** | **3.2.2** | GitHub repository access required | [Private release](https://github.com/mytel-one/MytelPhone-private/releases/tag/windows-v3.2.2) |
 
 [All releases](https://github.com/mytel-one/MytelPhone/releases) · [Windows build tools](release/windows/README.md)
 
