@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="#download">⬇️ Download · دانلود</a> ·
+  <a href="https://github.com/mytel-one/MytelPhone/releases/download/v3.1.2/MyTel-v3.1.2-windows-x64-setup.exe">🖥️ Download Windows · دانلود ویندوز ۳.۱.۲</a> ·
   <a href="#screenshots">📸 Screenshots · تصاویر</a> ·
   <a href="#persian">🇮🇷 فارسی</a> ·
   <a href="#english">🌐 English</a>
