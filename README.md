@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="#download">⬇️ Download · دانلود</a> ·
-  <a href="https://github.com/mytel-one/MytelPhone/releases/download/v3.1.2/MyTel-v3.1.2-windows-x64-setup.exe">🖥️ Download Windows · دانلود ویندوز ۳.۱.۲</a> ·
+  <a href="https://github.com/mytel-one/MytelPhone/releases/download/windows-v3.2.4/MyTel-v3.2.4-windows-x64-setup.exe">🖥️ Download Windows 3.2.4 · دانلود ویندوز ۳.۲.۴</a> ·
   <a href="#screenshots">📸 Screenshots · تصاویر</a> ·
   <a href="#persian">🇮🇷 فارسی</a> ·
   <a href="#english">🌐 English</a>
@@ -22,8 +22,7 @@
 | Platform / پلتفرم | Version / نسخه | Download / دانلود | Release / ریلیز |
 | :--- | :---: | :--- | :--- |
 | 📱 **Android** | **3.2.4** | [APK](https://github.com/mytel-one/MytelPhone/releases/download/v3.2.4/MyTel-v3.2.4-android.apk) · [AAB](https://github.com/mytel-one/MytelPhone/releases/download/v3.2.4/MyTel-v3.2.4-android.aab) | [Release notes · تغییرات](https://github.com/mytel-one/MytelPhone/releases/tag/v3.2.4) |
-| 🖥️ **Windows x64 · Public / عمومی** | **3.1.2** | [Installer · نصاب](https://github.com/mytel-one/MytelPhone/releases/download/v3.1.2/MyTel-v3.1.2-windows-x64-setup.exe) · [Portable ZIP](https://github.com/mytel-one/MytelPhone/releases/download/v3.1.2/MyTel-v3.1.2-windows-x64.zip) | [Release notes · تغییرات](https://github.com/mytel-one/MytelPhone/releases/tag/v3.1.2) |
-| 🔐 **Windows x64 · Private / خصوصی** | **3.2.4** | [Installer · نصاب](https://github.com/mytel-one/MytelPhone-private/releases/download/windows-v3.2.4/MyTel-v3.2.4-windows-x64-setup.exe) · Private access required · نیازمند دسترسی | [Private release · ریلیز خصوصی](https://github.com/mytel-one/MytelPhone-private/releases/tag/windows-v3.2.4) |
+| 🖥️ **Windows x64** | **3.2.4** | [Installer · دانلود نصاب](https://github.com/mytel-one/MytelPhone/releases/download/windows-v3.2.4/MyTel-v3.2.4-windows-x64-setup.exe) | [Release notes · تغییرات](https://github.com/mytel-one/MytelPhone/releases/tag/windows-v3.2.4) |
 
 Use the **APK** for direct installation on Android and the **AAB** for store distribution.
 
